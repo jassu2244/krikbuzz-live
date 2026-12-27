@@ -1,0 +1,33 @@
+name: Public delivery check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/load.js
+      - .github/workflows/release.yml
+permissions:
+  contents: read
+jobs:
+  delivery:
+    if: github.repository == 'jassu2244/krikbuzz-live'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      LIVE_URL: https://krikbuzz-live-ui6a.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Allow the rolling release to finish
+        if: github.event_name == 'push'
+        run: sleep 60
+      - name: Verify the live sequence and simulator
+        run: node scripts/monitor.js
+      - name: Verify all 250 ordered messages within one second
+        run: npm run load
