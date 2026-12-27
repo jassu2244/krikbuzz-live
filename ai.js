@@ -4,7 +4,16 @@ export function modelFrom(env) {
   if (!key) return null;
   const backoff = new Map();
   const cache = new Map();
-  return async (instruction, data, options) => {
+  const model = env.LLM_MODEL || "openai/gpt-oss-20b";
+  const status = {};
+  async function choose(instruction, data, options) {
+    const task = data.calls
+      ? "commentary"
+      : data.question
+        ? "ask"
+        : Array.isArray(data)
+          ? "summary"
+          : "moderation";
     // Reuse choices only when the entire delivery prompt matches. Never cache user text.
     const keyForCall = data.calls ? JSON.stringify(data) : null;
     const saved = cache.get(keyForCall);
@@ -20,9 +29,15 @@ export function modelFrom(env) {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            model: env.LLM_MODEL || "llama-3.1-8b-instant",
+            model,
             temperature: 0,
-            max_tokens: 12,
+            ...(model.startsWith("openai/gpt-oss-") && !env.LLM_URL
+              ? {
+                  max_completion_tokens: 384,
+                  reasoning_effort: "low",
+                  include_reasoning: false,
+                }
+              : { max_tokens: 32 }),
             messages: [
               {
                 role: "system",
@@ -39,19 +54,27 @@ export function modelFrom(env) {
         },
       );
       if (!res.ok) {
+        status[task] = "http-" + res.status;
         backoff.set(instruction, Date.now() + 15000);
         console.warn("AI response", res.status);
         return null;
       }
       const value = (await res.json()).choices[0].message.content.trim();
-      if (!options.includes(value)) return null;
+      if (!options.includes(value)) {
+        status[task] = "invalid output";
+        return null;
+      }
+      status[task] = "ok";
       if (keyForCall)
         cache.set(keyForCall, { value, expires: Date.now() + 12 * 3600000 });
       return value;
     } catch {
+      status[task] = "unavailable";
       return null;
     }
-  };
+  }
+  choose.status = status;
+  return choose;
 }
 export function calls(b) {
   const a = b.batter,
@@ -123,11 +146,14 @@ export async function commentary(b, model) {
   const style = await model(
     "Compose a concise cricket radio line from the given delivery. Generate two digits, first the zero-based index of the intro, then the index of the call. Choose complementary wording. Avoid repeated words.",
     {
-      batter: b.batter,
-      bowler: b.bowler,
+      voice: ["terse", "energetic", "traditional"][b.seq % 3],
       outcome: b.outcome,
       intros,
-      calls: calls(b),
+      calls: calls({
+        outcome: b.outcome,
+        batter: "{batter}",
+        bowler: "{bowler}",
+      }),
     },
     codes,
   );

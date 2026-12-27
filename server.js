@@ -430,6 +430,13 @@ export async function start({
   app.get("/api/matches", (_, res) => res.json({ matches: [info()] }));
   const api = express.Router();
   app.use("/api/matches/demo", api);
+  api.get("/status", (_, res) =>
+    res.json({
+      storage: env.DATABASE_URL ? "postgres" : "sqlite",
+      ai: model?.status || "local",
+      seq: state.seq,
+    }),
+  );
   api.get("/alerts", auth, async (req, res) => {
     const active = await serial(() =>
       q(

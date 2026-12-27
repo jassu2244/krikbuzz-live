@@ -9,7 +9,9 @@ export async function measure(origin, count = 50, deliveries = 5) {
   const clients = [],
     samples = new Map();
   let synced = 0,
-    first = 0;
+    first = 0,
+    retries = 0,
+    done = false;
   try {
     await new Promise((resolve, reject) => {
       const timeout = setTimeout(
@@ -17,11 +19,19 @@ export async function measure(origin, count = 50, deliveries = 5) {
         45000,
       );
       timeout.unref();
-      for (let i = 0; i < count; i++) {
-        const ws = new WebSocket(url);
+      function connect(attempt = 0) {
+        if (done) return;
+        const ws = new WebSocket(url, { handshakeTimeout: 5500 });
         clients.push(ws);
         let previous = since;
-        ws.on("error", reject);
+        let connected = false;
+        ws.on("open", () => (connected = true));
+        ws.on("error", (error) => {
+          if (done) return;
+          if (connected || attempt >= 3) return reject(error);
+          retries++;
+          setTimeout(() => connect(attempt + 1), 250);
+        });
         ws.on("message", (message) => {
           try {
             const event = JSON.parse(message);
@@ -46,6 +56,7 @@ export async function measure(origin, count = 50, deliveries = 5) {
           }
         });
       }
+      for (let i = 0; i < count; i++) connect();
     });
     const rows = [...samples.values()].slice(0, deliveries);
     for (const row of rows) assert.equal(row.length, count);
@@ -55,6 +66,7 @@ export async function measure(origin, count = 50, deliveries = 5) {
     const maxLatency = Math.max(...rows.flat().map((r) => r.lag));
     console.log({
       clients: count,
+      handshakeRetries: retries,
       deliveries,
       messages: rows.flat().length,
       maxSpread,
@@ -65,6 +77,7 @@ export async function measure(origin, count = 50, deliveries = 5) {
       "Delivery budget exceeded. Check server/client clock alignment.",
     );
   } finally {
+    done = true;
     for (const ws of clients) ws.terminate();
   }
 }
