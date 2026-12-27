@@ -252,7 +252,7 @@ export async function start({
         await transaction(async () => {
           await save();
           await q(
-            "UPDATE predictions SET points=CASE bucket WHEN ? THEN ? WHEN ? THEN ? ELSE ? END WHERE game=? AND innings=? AND ov=? AND points IS NULL",
+            "UPDATE predictions SET points=CAST(CASE bucket WHEN ? THEN ? WHEN ? THEN ? ELSE ? END AS INTEGER) WHERE game=? AND innings=? AND ov=? AND points IS NULL",
             buckets[0],
             points(buckets[0], s.overRuns),
             buckets[1],

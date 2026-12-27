@@ -10,7 +10,7 @@
     "start": "node --experimental-sqlite --env-file-if-exists=.env server.js",
     "test": "node --experimental-sqlite --test test/*.test.js",
     "load": "node test/load.js",
-    "ui": "playwright test"
+    "ui": "node --experimental-sqlite node_modules/@playwright/test/cli.js test"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",
@@ -25,3 +25,4 @@
     "prettier": "^3.10.3"
   }
 }
+

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101d40" />
+    <title>Krikbuzz Live · India vs Australia</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap toolbar">
+        <a class="logo" href="/"
+          ><img src="/icon.svg" alt="" />Krikbuzz <span>Live</span></a
+        >
+        <button id="askOpen">
+          <img src="/icons/sparkles.svg" alt="" />Ask<span> the match</span>
+        </button>
+        <button id="account">
+          <img src="/icons/user-round.svg" alt="" /><span>Sign in</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="notice" role="status">Connecting to the match…</div>
+      <section id="hero" aria-label="Live scoreboard">
+        <div class="field">
+          <div class="meta">
+            <span id="status">Connecting</span> T20 <i></i> Wankhede Stadium,
+            Mumbai
+          </div>
+          <h1>India <span>vs</span> Australia</h1>
+          <div id="score" aria-live="polite" aria-atomic="true">– / –</div>
+          <div id="equation">Waiting for the first ball</div>
+        </div>
+        <div id="strip">
+          <b>This over</b>
+          <div id="dots"></div>
+          <strong id="total"></strong>
+        </div>
+      </section>
+      <div class="layout">
+        <section class="panel mainPanel">
+          <nav aria-label="Match details">
+            <button data-tab="feed" aria-pressed="true">
+              <img src="/icons/radio.svg" alt="" />Commentary</button
+            ><button data-tab="card">
+              <img
+                src="/icons/chart-no-axes-column.svg"
+                alt=""
+              />Scorecard</button
+            ><button data-tab="chat" class="compact">Chat</button
+            ><button data-tab="rank" class="compact">Ranks</button>
+          </nav>
+          <div id="feed">
+            <div id="crease"></div>
+            <div class="line">
+              <h2>Ball by ball</h2>
+              <select id="filter" aria-label="Filter deliveries">
+                <option value="all">All balls</option>
+                <option value="big">Boundaries</option>
+                <option value="out">Wickets</option>
+              </select>
+            </div>
+            <div id="events"></div>
+          </div>
+          <div id="card" hidden></div>
+          <div id="mobileSocial"></div>
+        </section>
+        <aside>
+          <section class="panel pick">
+            <div class="line">
+              <h2><img src="/icons/target.svg" alt="" />Predict the over</h2>
+              <button id="help" aria-label="Scoring rules">
+                <img src="/icons/circle-help.svg" alt="" />
+              </button>
+            </div>
+            <div id="prompt">Waiting for the next over…</div>
+            <div id="choices">
+              <button data-bucket="0-5">0–5</button
+              ><button data-bucket="6-10">6–10</button
+              ><button data-bucket="11+">11+</button>
+            </div>
+            <p id="pickState" role="status">
+              10 points for a hit · 3 for a near miss
+            </p>
+          </section>
+          <section id="desktopSocial" class="panel">
+            <nav aria-label="Fan zone">
+              <button data-social="chat" aria-pressed="true">
+                <img src="/icons/messages-square.svg" alt="" />Fan chat</button
+              ><button data-social="rank">
+                <img src="/icons/trophy.svg" alt="" />Leaderboard
+              </button>
+            </nav>
+            <div id="social">
+              <div id="chat">
+                <div id="messages" role="log" aria-label="Fan messages"></div>
+                <form id="composer">
+                  <input
+                    required
+                    maxlength="280"
+                    aria-label="Chat message"
+                    placeholder="Join the conversation…"
+                  /><button aria-label="Send message">
+                    <img src="/icons/send.svg" alt="" />
+                  </button>
+                </form>
+                <div id="chatError" role="alert"></div>
+              </div>
+              <div id="rank" hidden></div>
+            </div>
+          </section>
+        </aside>
+      </div>
+      <footer>Simulated T20 · New delivery every 2.6 seconds</footer>
+    </main>
+    <dialog id="auth" aria-labelledby="authTitle">
+      <button class="close" aria-label="Close">
+        <img src="/icons/x.svg" alt="" />
+      </button>
+      <h2 id="authTitle">Sign in</h2>
+      <form id="credentials">
+        <label hidden
+          >Display name<input
+            name="name"
+            maxlength="36"
+            autocomplete="nickname"
+        /></label>
+        <label
+          >Email<input type="email" name="email" required autocomplete="email"
+        /></label>
+        <label
+          >Password<input
+            type="password"
+            name="password"
+            required
+            minlength="8"
+            autocomplete="current-password"
+            placeholder="At least 8 characters"
+        /></label>
+        <div id="authError" role="alert"></div>
+        <button class="solid">Sign in</button>
+      </form>
+      <button id="switch">New here? Create an account</button
+      ><button id="logout" hidden>Sign out</button>
+    </dialog>
+    <dialog id="ask" aria-labelledby="askTitle">
+      <button class="close" aria-label="Close">
+        <img src="/icons/x.svg" alt="" />
+      </button>
+      <h2 id="askTitle">
+        <img src="/icons/sparkles.svg" alt="" />Ask the match
+      </h2>
+      <p>Answers come from recorded balls in this match.</p>
+      <div id="questions">
+        <button>Who is the top scorer?</button><button>How many sixes?</button
+        ><button>What’s the run rate?</button>
+      </div>
+      <div id="answer" role="status"></div>
+      <form id="question">
+        <input
+          required
+          maxlength="240"
+          aria-label="Your question"
+          placeholder="Ask about this match…"
+        /><button type="button" id="voice" aria-label="Ask by voice">
+          <img src="/icons/mic.svg" alt="" /></button
+        ><button aria-label="Ask question">
+          <img src="/icons/send.svg" alt="" />
+        </button>
+      </form>
+    </dialog>
+    <dialog id="rules" aria-labelledby="rulesTitle">
+      <button class="close" aria-label="Close">
+        <img src="/icons/x.svg" alt="" />
+      </button>
+      <h2 id="rulesTitle">How to play</h2>
+      <p>
+        Choose the total runs in the next over, including extras. Your first
+        pick is final. Entries close on the first delivery, even a wide.
+      </p>
+      <p>
+        A correct bucket earns 10 points. An adjacent bucket earns 3. Your
+        points carry across matches. Unplayed overs are void.
+      </p>
+    </dialog>
+  </body>
+</html>

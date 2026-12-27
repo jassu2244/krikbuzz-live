@@ -1,0 +1,65 @@
+import { test, expect } from "@playwright/test";
+for (const width of [1366, 390, 320]) {
+  test("Match centre at " + width, async ({ page, context }) => {
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.locator("#status")).toHaveText("LIVE");
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: "test-results/view-" + width + ".png" });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await page.locator("#askOpen").click();
+    await page.getByText("Who is the top scorer?").click();
+    await expect(page.locator("#answer")).toContainText("Match leader");
+    await page.keyboard.press("Escape");
+    await page.locator("#account").click();
+    await page.locator("#switch").click();
+    await page.getByLabel("Display name").fill("Fan " + width);
+    await page.getByLabel("Email").fill("fan" + width + "@example.org");
+    await page.getByLabel("Password").fill("ExamplePass123");
+    await page.locator("#credentials button").click();
+    await expect(page.locator("#account")).toContainText("Fan " + width);
+    await page.locator('[data-bucket="6-10"]').click();
+    await expect(page.locator("#pickState")).toContainText("Locked in");
+    if (width < 841) await page.locator('[data-tab="chat"]').click();
+    await page
+      .getByLabel("Chat message", { exact: true })
+      .fill("What a game " + width);
+    await page.getByLabel("Send message").click();
+    await expect(page.locator("#messages")).toContainText(
+      "What a game " + width,
+    );
+    await page.locator('[data-tab="card"]').click();
+    await expect(page.locator("#card")).toContainText("India");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await context.setOffline(true);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator('[data-tab="card"]').click();
+    await expect(page.locator("#card")).toContainText("India");
+    await context.setOffline(false);
+    await expect(page.locator("#status")).toHaveText("LIVE", {
+      timeout: 12000,
+    });
+    expect(errors).toEqual([]);
+  });
+}
+import { start } from "../server.js";
+let live;
+test.beforeAll(async () => {
+  live = await start({
+    port: 3111,
+    env: { DB_PATH: ":memory:" },
+    seed: 0,
+    interval: 2600,
+  });
+  for (let i = 0; i < 33; i++)
+    await live.tick(
+      ["1", "0", "4", "W", "1", "6", "2", "0", "1", "0", "1", "0"][i % 12],
+    );
+});
+test.afterAll(async () => {
+  await live?.stop();
+});
