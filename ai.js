@@ -2,9 +2,14 @@
 export function modelFrom(env) {
   const key = env.GROQ_API_KEY || env.LLM_API_KEY;
   if (!key) return null;
-  let backoff = 0;
+  const backoff = new Map();
+  const cache = new Map();
   return async (instruction, data, options) => {
-    if (Date.now() < backoff) return null;
+    // Reuse choices only when the entire delivery prompt matches. Never cache user text.
+    const keyForCall = data.calls ? JSON.stringify(data) : null;
+    const saved = cache.get(keyForCall);
+    if (saved && Date.now() < saved.expires) return saved.value;
+    if (Date.now() < backoff.get(instruction)) return null;
     try {
       const res = await fetch(
         env.LLM_URL || "https://api.groq.com/openai/v1/chat/completions",
@@ -34,12 +39,15 @@ export function modelFrom(env) {
         },
       );
       if (!res.ok) {
-        backoff = Date.now() + 15000;
+        backoff.set(instruction, Date.now() + 15000);
         console.warn("AI response", res.status);
         return null;
       }
       const value = (await res.json()).choices[0].message.content.trim();
-      return options.includes(value) ? value : null;
+      if (!options.includes(value)) return null;
+      if (keyForCall)
+        cache.set(keyForCall, { value, expires: Date.now() + 12 * 3600000 });
+      return value;
     } catch {
       return null;
     }
@@ -100,12 +108,30 @@ export function line(b, style = 0) {
   return calls(b)[style];
 }
 export async function commentary(b, model) {
+  const intros = b.wicket
+    ? ["Gone! ", "Breakthrough! ", ""]
+    : b.runs === 6
+      ? ["All the way! ", "Maximum! ", ""]
+      : b.runs === 4
+        ? ["To the rope! ", "Boundary! ", ""]
+        : !b.legal
+          ? ["An extra. ", "One more to bowl. ", ""]
+          : b.runs === 0
+            ? ["No way through. ", "Tight bowling. ", ""]
+            : ["Between the wickets. ", "Running hard. ", ""];
+  const codes = ["00", "01", "02", "10", "11", "12", "20", "21", "22"];
   const style = await model(
-    "Choose the most natural cricket radio call for this delivery. Reply with its zero-based index.",
-    { batter: b.batter, bowler: b.bowler, outcome: b.outcome, calls: calls(b) },
-    ["0", "1", "2"],
+    "Compose a concise cricket radio line from the given delivery. Generate two digits, first the zero-based index of the intro, then the index of the call. Choose complementary wording. Avoid repeated words.",
+    {
+      batter: b.batter,
+      bowler: b.bowler,
+      outcome: b.outcome,
+      intros,
+      calls: calls(b),
+    },
+    codes,
   );
-  return style === null ? null : line(b, +style);
+  return codes.includes(style) ? intros[+style[0]] + line(b, +style[1]) : null;
 }
 export async function blocked(text, model) {
   const clean = text

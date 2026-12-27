@@ -169,7 +169,80 @@ function renderFeed() {
       ),
   );
 }
+let pinned = null,
+  inningsKey = "";
+$("latest").onclick = () => {
+  pinned = null;
+  renderTempo();
+};
+function renderTempo() {
+  const { match: s, balls } = snapshot;
+  const key = s.round + "-" + s.innings;
+  if (key !== inningsKey) {
+    pinned = null;
+    inningsKey = key;
+  }
+  const overs = [];
+  for (const b of balls) {
+    if (b.innings !== s.innings) continue;
+    const row = (overs[b.over - 1] ??= { runs: 0, wickets: 0, balls: [] });
+    row.runs += b.runs;
+    row.wickets += Number(b.wicket);
+    row.balls.push(b);
+  }
+  if (!overs.length) return;
+  const selectedOver = pinned ?? overs.length;
+  const max = Math.max(12, ...overs.map((o) => o.runs));
+  say("team", s.team + " · Runs per over");
+  const container = $("bars");
+  for (let i = 0; i < 20; i++) {
+    const row = overs[i];
+    let button = container.children[i];
+    if (!button) {
+      button = document.createElement("button");
+      button.onclick = () => {
+        pinned = i + 1;
+        renderTempo();
+      };
+      container.append(button);
+    }
+    button.disabled = !row;
+    const height = row ? Math.max(3, Math.round((56 * row.runs) / max)) : 1;
+    const label =
+      "Over " +
+      (i + 1) +
+      (row ? " · " + row.runs + " runs · " + row.wickets + " wickets" : "");
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", i + 1 === selectedOver);
+    button.innerHTML =
+      '<svg viewBox="0 0 12 70" aria-hidden="true"><rect x="1" y="' +
+      (70 - height) +
+      '" width="10" height="' +
+      height +
+      '" rx="2"/>' +
+      (row?.wickets
+        ? '<circle cx="6" cy="' + (63 - height) + '" r="3.4" fill="#ce3244"/>'
+        : "") +
+      "</svg>" +
+      (i + 1);
+  }
+  const row = overs[selectedOver - 1];
+  say(
+    "overInfo",
+    "Over " +
+      selectedOver +
+      " · " +
+      row.runs +
+      " runs · " +
+      row.wickets +
+      " wkts",
+  );
+  $("latest").disabled = !pinned;
+  html("replay", row.balls.map(badge).join(""));
+}
 function renderCard() {
+  renderTempo();
   const { match: s, balls } = snapshot;
   let out = "";
   for (const innings of s.innings === 1 ? [1] : [2, 1]) {
@@ -259,7 +332,7 @@ function renderCard() {
       "</b>" +
       s.recap.highlights.map((h) => "<p>" + esc(h) + "</p>").join("") +
       "</article>";
-  html("card", out);
+  html("tables", out);
 }
 function renderPick() {
   const next = snapshot?.match.nextOver;
@@ -409,6 +482,8 @@ function setSession(value) {
   if (session) refreshPicks();
 }
 function accountView() {
+  visible("pushPanel", !!session);
+  if (session) loadAlerts();
   say(
     "authTitle",
     session ? "Your account" : signup ? "Create account" : "Sign in",
@@ -431,6 +506,51 @@ function accountView() {
     signup ? "Already registered? Sign in" : "New here? Create an account",
   );
 }
+let alertPreference;
+async function loadAlerts() {
+  $("alerts").disabled = true;
+  say("alertStatus", "");
+  try {
+    if (
+      !("PushManager" in window) ||
+      !("serviceWorker" in navigator) ||
+      !("Notification" in window)
+    )
+      throw Error("This browser does not support notifications.");
+    alertPreference = await api("alerts");
+    say(
+      "alerts",
+      alertPreference.active ? "Turn alerts off" : "Enable wicket alerts",
+    );
+    $("alerts").disabled = false;
+  } catch (error) {
+    say("alertStatus", error.message);
+  }
+}
+$("alerts").onclick = async () => {
+  $("alerts").disabled = true;
+  try {
+    let subscription = null;
+    if (!alertPreference.active) {
+      if ((await Notification.requestPermission()) !== "granted")
+        throw Error("Notifications are blocked by this browser.");
+      const registration = await navigator.serviceWorker.ready;
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: alertPreference.publicKey,
+      });
+    }
+    await api("alerts", { subscription });
+    await loadAlerts();
+    say(
+      "alertStatus",
+      subscription ? "Alerts enabled for this match." : "Alerts off.",
+    );
+  } catch (error) {
+    say("alertStatus", error.message);
+    $("alerts").disabled = false;
+  }
+};
 function openAccount() {
   signup = false;
   accountView();

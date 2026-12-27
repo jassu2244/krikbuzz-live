@@ -13,6 +13,8 @@ export async function connect(url, filename = "data/live.sqlite") {
       process.exit(1);
     });
     await client.connect();
+    await client.query("CREATE SCHEMA IF NOT EXISTS krikbuzz");
+    await client.query("SET search_path TO krikbuzz");
     query = async (sql, ...args) => {
       let i = 0;
       return (
@@ -32,6 +34,8 @@ export async function connect(url, filename = "data/live.sqlite") {
     close = () => db.close();
   }
   const schema = [
+    "CREATE TABLE IF NOT EXISTS push_config(id INTEGER PRIMARY KEY,public_key TEXT,private_key TEXT)",
+    "CREATE TABLE IF NOT EXISTS alerts(uid TEXT PRIMARY KEY,game INTEGER,subscription TEXT)",
     "CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE,name TEXT,hash TEXT,role TEXT)",
     "CREATE TABLE IF NOT EXISTS sessions(digest TEXT PRIMARY KEY,uid TEXT REFERENCES users(id),expires BIGINT)",
     "CREATE TABLE IF NOT EXISTS balls(seq INTEGER PRIMARY KEY, game INTEGER, innings INTEGER, outcome TEXT, stamp BIGINT, line TEXT)",

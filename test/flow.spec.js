@@ -34,6 +34,16 @@ for (const width of [1366, 390, 320]) {
     );
     await page.locator('[data-tab="card"]').click();
     await expect(page.locator("#card")).toContainText("India");
+    await page.locator("#bars button").first().click();
+    await expect(page.locator("#overInfo")).toHaveText(
+      "Over 1 · 12 runs · 1 wkts",
+    );
+    await expect(page.locator("#replay .ball")).toHaveCount(6);
+    await page.locator("#latest").click();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: "test-results/card-" + width + ".png" });
     await page.evaluate(() => navigator.serviceWorker.ready);
     await context.setOffline(true);
     await page.reload({ waitUntil: "domcontentloaded" });

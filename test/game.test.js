@@ -65,7 +65,7 @@ test("Answers grounded in match-wide scores and refusal on unknown facts", async
   assert.equal(await ask("What is the weather?", state, balls), refusal);
   assert.equal(await ask("Who won in 1998?", state, balls), refusal);
   assert.equal((await summary(state, balls, async () => "2")).length, 3);
-  assert.match(await commentary(balls[0], async () => "1"), /six/i);
+  assert.match(await commentary(balls[0], async () => "21"), /six/i);
   assert.equal(await blocked("good innings", async () => "block"), true);
   assert.equal(await blocked("good innings", async () => "allow"), false);
 });

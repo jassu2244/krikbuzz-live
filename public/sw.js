@@ -1,4 +1,18 @@
-const cacheName = "krikbuzz-1";
+const cacheName = "krikbuzz-2";
+self.addEventListener("push", (event) => {
+  const { title, body } = event.data.json();
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/icon.svg",
+      tag: "krikbuzz-wicket",
+    }),
+  );
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow("/"));
+});
 const assets = [
   "/",
   "/app.js",

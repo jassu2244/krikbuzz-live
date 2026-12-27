@@ -11,17 +11,12 @@ import { promisify } from "node:util";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { WebSocketServer } from "ws";
+import Redis from "ioredis";
+import { channel } from "./relay.js";
 import { connect } from "./db.js";
+import { notifications, validSubscription } from "./push.js";
 import { initial, play, market, draw, buckets, points } from "./game.js";
-import {
-  modelFrom,
-  ask,
-  blocked,
-  commentary,
-  line,
-  summary,
-  highlights,
-} from "./ai.js";
+import { modelFrom, ask, blocked, commentary, line, summary } from "./ai.js";
 
 const derive = promisify(scrypt);
 const digest = (token) => createHash("sha256").update(token).digest("hex");
@@ -59,13 +54,18 @@ export async function start({
   interval = 2600,
   seed = 38,
   model = modelFrom(env),
+  publisher = env.REDIS_URL
+    ? new Redis(env.REDIS_URL, { enableOfflineQueue: false })
+    : null,
 } = {}) {
+  publisher?.on("error", () => console.warn("Redis unavailable"));
   const {
     query: q,
     serial,
     transaction,
     close,
   } = await connect(env.DATABASE_URL, env.DB_PATH);
+  const push = await notifications({ query: q, serial }, env);
   const app = express();
   const server = createServer(app);
   const hub = new WebSocketServer({ noServer: true, maxPayload: 2048 });
@@ -121,6 +121,7 @@ export async function start({
   }
   function broadcast(event) {
     const data = JSON.stringify(event);
+    publisher?.publish(channel, data).catch(() => {});
     for (const ws of hub.clients) {
       if (ws.pending) ws.pending.push(event);
       else send(ws, data);
@@ -270,12 +271,18 @@ export async function start({
             );
         });
       else await save();
-      if (state.round !== s.round) balls = [];
+      if (state.round !== s.round) {
+        balls = [];
+        serial(() => q("DELETE FROM alerts WHERE game<?", s.round)).catch(
+          report,
+        );
+      }
       state = s;
       balls.push(b);
       broadcast(b);
       broadcast({ type: "state", match: info() });
       if (model && !warm) refine(b).catch(report);
+      if (b.wicket && !warm) push.notify(b).catch(report);
       if (s.ended)
         finish(
           s,
@@ -389,12 +396,40 @@ export async function start({
     next();
   }
   app.post("/api/auth/logout", auth, async (req, res) => {
+    await serial(() => q("DELETE FROM alerts WHERE uid=?", req.user.id));
     await serial(() => q("DELETE FROM sessions WHERE digest=?", req.digest));
     res.json({ ok: true });
   });
   app.get("/api/matches", (_, res) => res.json({ matches: [info()] }));
   const api = express.Router();
   app.use("/api/matches/demo", api);
+  api.get("/alerts", auth, async (req, res) => {
+    const active = await serial(() =>
+      q(
+        "SELECT game FROM alerts WHERE uid=? AND game=?",
+        req.user.id,
+        state.round,
+      ),
+    );
+    res.json({ publicKey: push.publicKey, active: !!active.length });
+  });
+  api.post("/alerts", auth, async (req, res) => {
+    const sub = req.body?.subscription;
+    if (sub === null)
+      await serial(() => q("DELETE FROM alerts WHERE uid=?", req.user.id));
+    else {
+      if (!validSubscription(sub)) fail(400, "Unsupported push subscription.");
+      await serial(() =>
+        q(
+          "INSERT INTO alerts VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET game=excluded.game,subscription=excluded.subscription",
+          req.user.id,
+          state.round,
+          JSON.stringify(sub),
+        ),
+      );
+    }
+    res.json({ active: !!sub });
+  });
   api.get("/snapshot", async (_, res) =>
     serial(async () =>
       res.json({
@@ -517,6 +552,7 @@ export async function start({
       clearInterval(timer);
       clearInterval(cleanup);
       clearInterval(heartbeat);
+      publisher?.disconnect();
       for (const ws of hub.clients) ws.terminate();
       await new Promise((ok) => server.close(ok));
       await serial(close);

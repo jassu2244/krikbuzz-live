@@ -831,4 +831,45 @@ dialog input {
   }
 }
 
-#askOpen span { margin-left: 0.25em; }
+#askOpen span {
+  margin-left: 0.25em;
+}
+#tempo {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+#bars {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  margin: 12px 0 6px;
+}
+#bars button {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  font-size: 11px;
+  color: var(--muted);
+  border-radius: 4px;
+  fill: #95a8de;
+}
+#bars svg {
+  width: 100%;
+  height: 74px;
+}
+#bars button[aria-pressed="true"] {
+  background: var(--pale);
+  fill: var(--blue);
+  color: var(--blue);
+}
+#latest {
+  padding: 0 6px;
+  color: var(--blue);
+  font-size: 13px;
+}
+#replay {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

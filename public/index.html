@@ -67,7 +67,20 @@
             </div>
             <div id="events"></div>
           </div>
-          <div id="card" hidden></div>
+          <div id="card" hidden>
+            <section id="tempo">
+              <div class="line">
+                <h2>Over by over</h2>
+                <small id="team"></small>
+              </div>
+              <div id="bars" aria-label="Select an over to replay it"></div>
+              <div class="line">
+                <b id="overInfo"></b><button id="latest">Follow live</button>
+              </div>
+              <div id="replay"></div>
+            </section>
+            <div id="tables"></div>
+          </div>
           <div id="mobileSocial"></div>
         </section>
         <aside>
@@ -145,8 +158,16 @@
         <div id="authError" role="alert"></div>
         <button class="solid">Sign in</button>
       </form>
-      <button id="switch">New here? Create an account</button
-      ><button id="logout" hidden>Sign out</button>
+      <button id="switch">New here? Create an account</button>
+      <section id="pushPanel" hidden>
+        <p>
+          Wicket alerts for this match only. They stop when the match ends or
+          you sign out.
+        </p>
+        <button id="alerts" class="solid">Enable wicket alerts</button>
+        <p id="alertStatus" role="status"></p>
+      </section>
+      <button id="logout" hidden>Sign out</button>
     </dialog>
     <dialog id="ask" aria-labelledby="askTitle">
       <button class="close" aria-label="Close">
