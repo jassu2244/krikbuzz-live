@@ -602,11 +602,113 @@ dialog input {
   margin: 3px 2px;
   font-size: 14px;
 }
-#answer:not(:empty) {
-  margin: 18px 0;
-  background: #f0f7f6;
-  padding: 15px;
-  border-radius: 10px;
+#ask {
+  width: min(490px, 96vw);
+  max-height: 92dvh;
+  padding: 22px;
+}
+#ask[open] {
+  display: flex;
+  flex-direction: column;
+}
+#askTitle {
+  margin: 0;
+}
+.askInfo {
+  min-height: 40px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+#clearThread {
+  font-size: 13px;
+  color: var(--blue);
+  min-height: 32px;
+  padding: 0 4px;
+}
+#answer {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: 45dvh;
+  scrollbar-width: thin;
+}
+#answer:empty:before {
+  content: "Ask about the score, a player or the latest delivery. Answers use recorded match data.";
+  display: block;
+  color: var(--muted);
+  padding: 4px 0 18px;
+}
+#answer > div {
+  width: fit-content;
+  max-width: 87%;
+  padding: 9px 14px 12px;
+  margin: 3px 4px 13px 0;
+  overflow-wrap: anywhere;
+}
+#answer p {
+  margin: 2px 0;
+}
+#answer small {
+  font-size: 12px;
+}
+#answer small:first-child {
+  font-weight: 800;
+}
+.mine {
+  background: #304dc4;
+  color: white;
+  margin-left: auto !important;
+  border-radius: 16px 16px 3px 16px;
+}
+.mine small {
+  color: #e5eaff;
+}
+.reply {
+  background: #f0f3fa;
+  border-radius: 16px 16px 16px 3px;
+}
+.reply small:first-child {
+  color: #2946b3;
+}
+.pending {
+  color: var(--muted);
+}
+.failed {
+  color: #ad2337;
+}
+.compactChips {
+  display: flex;
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+#questions.compactChips button {
+  min-height: 32px;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 5px 9px;
+}
+#speechStatus {
+  color: var(--muted);
+  font-size: 13px;
+}
+#question {
+  flex: none;
+}
+@media (max-width: 480px) {
+  #ask {
+    padding: 15px;
+  }
+  #askTitle {
+    font-size: 20px;
+  }
+  .askInfo small {
+    font-size: 12px;
+  }
+  #question button {
+    flex-basis: 36px;
+  }
 }
 #question {
   margin-top: 18px;

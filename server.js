@@ -563,8 +563,12 @@ export async function start({
   api.post("/ask", async (req, res) => {
     limit("ask" + req.ip, 60, 60000);
     const question = input(req.body?.question, 240);
-    const seq = state.seq;
-    res.json({ answer: await ask(question, state, balls.slice(), model), seq });
+    const { seq, round } = state;
+    res.json({
+      answer: await ask(question, state, balls.slice(), model),
+      seq,
+      round,
+    });
   });
   api.post("/simulate", auth, async (req, res) => {
     if (req.user.role !== "admin") fail(403, "Admin only.");

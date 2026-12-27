@@ -176,12 +176,21 @@
       <h2 id="askTitle">
         <img src="/icons/sparkles.svg" alt="" />Ask the match
       </h2>
-      <p>Answers come from recorded balls in this match.</p>
+      <div class="line askInfo">
+        <small id="askScore">Recorded deliveries only</small
+        ><button id="clearThread" hidden>Clear chat</button>
+      </div>
+      <div
+        id="answer"
+        role="log"
+        aria-label="Your conversation with Krikbuzz"
+        aria-live="polite"
+      ></div>
       <div id="questions">
         <button>Who is the top scorer?</button><button>How many sixes?</button
         ><button>What’s the run rate?</button>
       </div>
-      <div id="answer" role="status"></div>
+      <div id="speechStatus" role="status"></div>
       <form id="question">
         <input
           required

@@ -60,6 +60,18 @@ function empty(icon, title, body) {
 }
 function renderScore() {
   const { match: s, balls } = snapshot;
+  say(
+    "askScore",
+    s.team +
+      " " +
+      s.runs +
+      "/" +
+      s.wickets +
+      " · " +
+      s.overs +
+      " overs · Match " +
+      s.round,
+  );
   html(
     "score",
     s.runs +
@@ -470,6 +482,7 @@ $("help").onclick = () => $("rules").showModal();
 for (const close of all(".close"))
   close.onclick = () => close.closest("dialog").close();
 function setSession(value) {
+  if (session?.user.id !== value?.user.id) clearThread();
   session = value;
   localStorage.setItem("session", JSON.stringify(value));
   $("account").querySelector("span").textContent =
@@ -600,8 +613,41 @@ $("composer").onsubmit = async (e) => {
     say("chatError", err.message);
   }
 };
-$("askOpen").onclick = () => $("ask").showModal();
 const question = $("question").querySelector("input");
+const thread = $("answer");
+function scrollThread() {
+  thread.scrollTop = thread.scrollHeight;
+}
+function bubble(type, text, source = "") {
+  const message = document.createElement("div");
+  message.className = type;
+  const author = document.createElement("small");
+  author.textContent = type === "mine" ? "You" : "Krikbuzz";
+  const content = document.createElement("p");
+  content.textContent = text;
+  message.append(author, content);
+  if (source) {
+    const stamp = document.createElement("small");
+    stamp.textContent = source;
+    message.append(stamp);
+  }
+  return message;
+}
+function clearThread() {
+  thread.replaceChildren();
+  visible("clearThread", false);
+  $("questions").classList.remove("compactChips");
+  say("speechStatus", "");
+}
+$("clearThread").onclick = () => {
+  clearThread();
+  question.focus();
+};
+$("askOpen").onclick = () => {
+  $("ask").showModal();
+  question.focus();
+  scrollThread();
+};
 for (const btn of all("#questions button"))
   btn.onclick = () => {
     question.value = btn.textContent;
@@ -609,13 +655,35 @@ for (const btn of all("#questions button"))
   };
 $("question").onsubmit = async (e) => {
   e.preventDefault();
-  say("answer", "Reading the scorecard…");
+  const text = question.value.trim();
+  if (!text) return;
+  const round = snapshot?.match.round;
+  const pending = bubble("reply pending", "Reading the scorecard…");
+  thread.append(bubble("mine", text), pending);
+  question.value = "";
+  question.focus();
+  say("speechStatus", "");
+  visible("clearThread", true);
+  $("questions").classList.add("compactChips");
+  scrollThread();
   try {
-    const data = await api("ask", { question: question.value });
-    say("answer", data.answer + " · Through ball #" + data.seq);
+    const data = await api("ask", { question: text });
+    pending.replaceWith(
+      bubble(
+        "reply",
+        data.answer,
+        "Match " + (data.round ?? round) + " · Through ball #" + data.seq,
+      ),
+    );
   } catch (error) {
-    say("answer", error.message);
+    pending.replaceWith(
+      bubble(
+        "reply failed",
+        "Couldn’t reach the match. Check your connection and try again.",
+      ),
+    );
   }
+  scrollThread();
 };
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 visible("voice", !!Speech);
@@ -627,8 +695,8 @@ $("voice").onclick = () => {
     $("question").requestSubmit();
   };
   mic.onerror = () =>
-    say("answer", "Voice unavailable. Type your question instead.");
-  say("answer", "Listening…");
+    say("speechStatus", "Voice unavailable. Type your question instead.");
+  say("speechStatus", "Listening…");
   mic.start();
 };
 function connection(ok, message = "") {
