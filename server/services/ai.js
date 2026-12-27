@@ -6,6 +6,9 @@ export function modelFrom(env) {
   if (!key) return null;
   const backoff = new Map();
   const cache = new Map();
+  // Fixed vocabulary: nine outcomes × three voices plus eight innings profiles.
+  // Keep these decisions for the life of the process, separate from fan input.
+  const editorial = new Map();
   const model = env.LLM_MODEL || "openai/gpt-oss-20b";
   const status = {};
   async function choose(instruction, data, options) {
@@ -18,10 +21,9 @@ export function modelFrom(env) {
           : "moderation";
     // Cache decisions only. Match totals are recomputed even on a cache hit.
     const keyForCall =
-      task === "summary"
-        ? null
-        : task +
-          createHash("sha256").update(JSON.stringify(data)).digest("hex");
+      task + createHash("sha256").update(JSON.stringify(data)).digest("hex");
+    const reusable = task === "summary" || task === "commentary";
+    if (reusable && editorial.has(keyForCall)) return editorial.get(keyForCall);
     const saved = cache.get(keyForCall);
     if (saved && Date.now() < saved.expires) return saved.value;
     if (Date.now() < backoff.get(instruction)) return null;
@@ -71,11 +73,12 @@ export function modelFrom(env) {
         return null;
       }
       status[task] = "ok";
-      if (keyForCall) {
+      if (reusable) editorial.set(keyForCall, value);
+      else {
         if (cache.size >= 1000) cache.delete(cache.keys().next().value);
         cache.set(keyForCall, {
           value,
-          expires: Date.now() + (data.calls ? 12 * 3600000 : 600000),
+          expires: Date.now() + 600000,
         });
       }
       return value;
@@ -215,12 +218,12 @@ export async function blocked(text, model) {
     });
   return verdict === "block";
 }
-export function highlights(state, balls) {
+function inningsReport(state, balls) {
   const top = state.batters.slice().sort((a, b) => b.runs - a.runs)[0];
   const totals = {};
   for (const b of balls) totals[b.over] = (totals[b.over] || 0) + b.runs;
   const [over, runs] = Object.entries(totals).sort((a, b) => b[1] - a[1])[0];
-  return [
+  const facts = [
     state.team +
       " finished on " +
       state.runs +
@@ -232,14 +235,24 @@ export function highlights(state, balls) {
     top.name + " led with " + top.runs + " off " + top.balls + ".",
     "Over " + over + " yielded " + runs + " runs, the innings high.",
   ];
+  const profile = [
+    state.target ? "Chase result" : "First innings total",
+    top.runs >= 50
+      ? "Leading batter reached fifty"
+      : "Leading batter below fifty",
+    runs >= 18
+      ? "An over produced at least eighteen runs"
+      : "No over reached eighteen runs",
+  ];
+  return { facts, profile };
 }
 export async function summary(state, balls, model) {
-  const facts = highlights(state, balls);
+  const { facts, profile } = inningsReport(state, balls);
   const first =
     model &&
     (await model(
       "Pick the most newsworthy highlight to lead this innings recap by zero-based index.",
-      facts,
+      profile,
       ["0", "1", "2"],
     ));
   if (first) facts.unshift(...facts.splice(+first, 1));

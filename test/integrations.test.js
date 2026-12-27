@@ -6,6 +6,7 @@ import { connect } from "../server/database.js";
 import { notifications, validSubscription } from "../server/services/push.js";
 import {
   modelFrom,
+  summary,
   commentary,
   ask,
   blocked,
@@ -21,9 +22,11 @@ test("A provider can compose commentary but cannot inject arbitrary answer text"
     requests++;
     const content = data.calls
       ? "21"
-      : typeof data === "string"
-        ? "block"
-        : "999 runs by a fictional player";
+      : Array.isArray(data)
+        ? "0"
+        : typeof data === "string"
+          ? "block"
+          : "999 runs by a fictional player";
     res.end(JSON.stringify({ choices: [{ message: { content } }] }));
   });
   mock.listen(0);
@@ -37,6 +40,12 @@ test("A provider can compose commentary but cannot inject arbitrary answer text"
   assert.match(await commentary(ball, model), /gets four/);
   await commentary(ball, model);
   assert.equal(requests, 1);
+  const other = play(state, "1");
+  const first = await summary(state, [ball], model);
+  const second = await summary(other.state, [ball, other.ball], model);
+  assert.equal(requests, 2);
+  assert.match(first[0], /4\/0/);
+  assert.match(second[0], /5\/0/);
   assert.equal(await blocked("out of context", model), true);
   assert.equal(
     await ask("What is the score?", state, [ball], model),
