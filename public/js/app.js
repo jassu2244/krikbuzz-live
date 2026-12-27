@@ -1,3 +1,4 @@
+import { setupCommentary } from "./commentary.js";
 import { setupAsk } from "./ask.js";
 import { $, all, esc, html, say, visible, badge, empty } from "./dom.js";
 import { setupScorecard } from "./scorecard.js";
@@ -100,61 +101,8 @@ function renderScore() {
   renderFeed();
   renderCard();
 }
-function renderFeed() {
-  if (!snapshot) return;
-  const filter = $("filter").value;
-  let output = "",
-    total = 0;
-  for (const b of snapshot.balls) {
-    total += b.runs;
-    const show =
-      filter === "all" ||
-      (filter === "big" && [4, 6].includes(b.runs)) ||
-      (filter === "out" && b.wicket);
-    if (show)
-      output =
-        '<div class="event"><small>' +
-        (b.over - 1) +
-        "." +
-        b.ball +
-        "</small>" +
-        badge(b) +
-        "<div><b>" +
-        b.bowler +
-        " to " +
-        b.batter +
-        "</b><p>" +
-        esc(b.commentary) +
-        "</p></div></div>" +
-        output;
-    if (b.overEnd || b.ended) {
-      if (filter === "all")
-        output =
-          '<div class="overEnd">' +
-          (b.innings === 1 ? "IND" : "AUS") +
-          " " +
-          b.score.runs +
-          "/" +
-          b.score.wickets +
-          " · " +
-          (b.ended ? "Innings complete" : "End of over " + b.over) +
-          " · " +
-          total +
-          " runs this over</div>" +
-          output;
-      total = 0;
-    }
-  }
-  html(
-    "events",
-    output ||
-      empty(
-        "radio",
-        "No matching balls yet",
-        "Try another filter or follow the next delivery.",
-      ),
-  );
-}
+
+const renderFeed = setupCommentary(() => snapshot);
 function renderPick() {
   const next = snapshot?.match.nextOver;
   const pick =
@@ -286,7 +234,7 @@ for (const btn of all("[data-social]"))
     social = btn.dataset.social;
     tabs();
   };
-$("filter").onchange = renderFeed;
+
 $("help").onclick = () => $("rules").showModal();
 for (const close of all(".close"))
   close.onclick = () => close.closest("dialog").close();

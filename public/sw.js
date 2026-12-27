@@ -1,4 +1,4 @@
-const cacheName = "krikbuzz-3";
+const cacheName = "krikbuzz-4";
 self.addEventListener("push", (event) => {
   const { title, body } = event.data.json();
   event.waitUntil(
@@ -16,6 +16,7 @@ self.addEventListener("notificationclick", (event) => {
 const assets = [
   "/",
   "/js/app.js",
+  "/js/commentary.js",
   "/js/ask.js",
   "/js/scorecard.js",
   "/js/dom.js",

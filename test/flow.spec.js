@@ -6,6 +6,30 @@ for (const width of [1366, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await expect(page.locator("#status")).toHaveText("LIVE");
+    const events = page.locator("#events .event");
+    await expect(events).toHaveCount(6);
+    await page.locator("#older").click();
+    const sequences = () =>
+      events.evaluateAll((rows) => rows.map((r) => Number(r.dataset.seq)));
+    const earlier = await sequences();
+    await page.locator("#older").click();
+    expect((await sequences())[0]).toBe(earlier[5] - 1);
+    await page.locator("#newer").click();
+    expect(await sequences()).toEqual(earlier);
+    const next = await live.tick("4");
+    await expect
+      .poll(async () =>
+        Number((await page.locator("#range").innerText()).split(" of ")[1]),
+      )
+      .toBeGreaterThanOrEqual(next.seq);
+    expect(await sequences()).toEqual(earlier);
+    await page.locator("#returnLive").click();
+    await expect(page.locator("#newer")).toBeDisabled();
+    await page.locator("#filter").selectOption("out");
+    await expect(page.locator("#events .wicket")).toHaveCount(3);
+    await page.locator("#filter").selectOption("all");
+    await expect(events).toHaveCount(6);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: "test-results/view-" + width + ".png" });
     expect(

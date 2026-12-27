@@ -413,6 +413,59 @@ select {
 .event b {
   font-size: 14px;
 }
+#paging {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 4px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+#paging > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+#latestLabel,
+#returnLive {
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 750;
+}
+#paging button {
+  min-height: 38px;
+  font-size: 13px;
+}
+#paging > button {
+  border: 1px solid #d9dfeb;
+  padding: 0 11px;
+  border-radius: 9px;
+}
+#paging > button:disabled {
+  color: var(--muted);
+  background: #f5f6fa;
+}
+#range {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  #paging > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
+  }
+  #paging #returnLive {
+    min-height: 24px;
+  }
+  #paging > button {
+    padding: 0 8px;
+    min-height: 42px;
+  }
+  #range {
+    font-size: 12px;
+  }
+}
 .overEnd {
   background: #f4f6fc;
   font-size: 13px;

@@ -73,6 +73,24 @@ try {
     first,
     { timeout: 15000 },
   );
+  const events = page.locator("#events .event");
+  if (await page.locator("#older").isEnabled()) {
+    assert.equal(await events.count(), 6);
+    await page.locator("#older").click();
+    const sequences = () =>
+      events.evaluateAll((items) => items.map((item) => item.dataset.seq));
+    const before = await sequences();
+    const range = await page.locator("#range").innerText();
+    await page.waitForFunction(
+      (label) => document.querySelector("#range").innerText !== label,
+      range,
+      { timeout: 10000 },
+    );
+    assert.deepEqual(await sequences(), before);
+    await page.locator("#returnLive").click();
+    assert.equal(await page.locator("#newer").isDisabled(), true);
+    console.log("Commentary history stays pinned and returns to live.");
+  }
   await page.locator("#askOpen").click();
   await page.locator("#questions button").first().click();
   await page.locator("#answer .reply:not(.pending)").first().waitFor();

@@ -65,6 +65,15 @@
                 <option value="out">Wickets</option>
               </select>
             </div>
+            <div id="paging" role="group" aria-label="Commentary pages" hidden>
+              <div>
+                <span id="latestLabel">Latest</span>
+                <button id="returnLive" hidden>Back to live</button>
+                <small id="range"></small>
+              </div>
+              <button id="newer" aria-controls="events">‹ Newer</button>
+              <button id="older" aria-controls="events">Older ›</button>
+            </div>
             <div id="events"></div>
           </div>
           <div id="card" hidden>
