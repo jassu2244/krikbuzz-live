@@ -94,6 +94,4 @@ Voice requires browser support and microphone consent. Push requires a supported
 
 ## AI usage log
 
-Codex assisted with the initial design, implementation, original SVG illustration, game logic, integrations, automated tests, troubleshooting and documentation. The design exploration attempted Pinterest searches but no usable Pinterest reference was available. No third-party pin was copied. Fonts are DM Sans and Barlow Condensed from Fontsource and icons are Lucide.
-
-Runtime AI is in [server/services/ai.js](server/services/ai.js). The model composes a line from permitted fragments, selects a computed fact for Ask, ranks summary facts and returns allow/block for chat. Responses are validated against a fixed vocabulary. A 3.5-second timeout and per-task cooldown limit provider failures. With a configured provider, a provider outage allows a restricted cricket vocabulary through the local filter and returns 503 for uncertain messages. Automated provider tests use controlled responses and include invented statistics.
+Codex assisted with design, implementation, testing and documentation. At runtime, [Groq](server/services/ai.js) helps compose commentary, classify questions, moderate chat and order innings highlights. The server computes all match statistics.
