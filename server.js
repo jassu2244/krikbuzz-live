@@ -139,6 +139,11 @@ export async function start({
     ).then((rows) => rows.reverse().map((r) => ({ ...r, at: +r.at })));
   // Page on complete games, so only a bounded chunk of derived scorecards is in memory.
   async function* history(since, until) {
+    if (since >= until) return;
+    if (balls.length && since >= balls[0].seq - 1) {
+      yield balls.filter((ball) => ball.seq > since && ball.seq <= until);
+      return;
+    }
     let game = await serial(
       async () =>
         (
@@ -239,9 +244,10 @@ export async function start({
       const { state: s, ball: b } = play(state, outcome, at);
       b.commentary = line(b, b.seq % 3);
       const settle = b.overEnd || s.ended;
-      const save = () =>
-        q(
-          "INSERT INTO balls VALUES(?,?,?,?,?,?)",
+      let inserted = false;
+      const save = async () => {
+        const result = await q(
+          "INSERT INTO balls VALUES(?,?,?,?,?,?) ON CONFLICT(seq) DO NOTHING RETURNING seq",
           b.seq,
           b.round,
           b.innings,
@@ -249,9 +255,12 @@ export async function start({
           at,
           b.commentary,
         );
+        inserted = result.length === 1;
+      };
       if (settle)
         await transaction(async () => {
           await save();
+          if (!inserted) return;
           await q(
             "UPDATE predictions SET points=CAST(CASE bucket WHEN ? THEN ? WHEN ? THEN ? ELSE ? END AS INTEGER) WHERE game=? AND innings=? AND ov=? AND points IS NULL",
             buckets[0],
@@ -271,6 +280,24 @@ export async function start({
             );
         });
       else await save();
+      // During a rolling deploy the old process may have committed this seq.
+      // Adopt the durable events instead of retrying the same unique key forever.
+      if (!inserted) {
+        const rows = await q(
+          "SELECT * FROM balls WHERE seq>? ORDER BY seq",
+          state.seq,
+        );
+        for (const row of rows) {
+          const event = play(state, row.outcome, Number(row.stamp));
+          if (event.state.round !== state.round) balls = [];
+          state = event.state;
+          event.ball.commentary = row.line;
+          balls.push(event.ball);
+          broadcast(event.ball);
+          broadcast({ type: "state", match: info() });
+        }
+        return balls.at(-1);
+      }
       if (state.round !== s.round) {
         balls = [];
         serial(() => q("DELETE FROM alerts WHERE game<?", s.round)).catch(
@@ -490,14 +517,15 @@ export async function start({
       )
         fail(409, "This over is locked. Pick the next over.");
       const rows = await q(
-        "INSERT INTO predictions VALUES(?,?,?,?,?,NULL) ON CONFLICT DO NOTHING RETURNING uid",
+        "INSERT INTO predictions SELECT ?,?,?,?,?,NULL WHERE NOT EXISTS(SELECT 1 FROM balls WHERE seq>?) ON CONFLICT DO NOTHING RETURNING uid",
         req.user.id,
         state.round,
         innings,
         over,
         bucket,
+        state.seq,
       );
-      if (!rows.length) fail(409, "You already picked this over.");
+      if (!rows.length) fail(409, "Pick already made or over locked.");
       res.json({ ...open, bucket });
     });
   });

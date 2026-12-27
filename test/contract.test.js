@@ -170,3 +170,21 @@ test(
     await measure(client(live).origin);
   },
 );
+test("A replacement simulator catches the previous writer during a rolling deployment", async (t) => {
+  const env = {
+    DB_PATH: join(mkdtempSync(join(tmpdir(), "kb-rolling-")), "live.sqlite"),
+  };
+  const options = { port: 0, interval: 0, env, seed: 0 };
+  const primary = await start(options);
+  const replacement = await start(options);
+  t.after(async () => {
+    await replacement.stop();
+    await primary.stop();
+  });
+  for (let i = 0; i < 7; i++) await primary.tick("1");
+  await replacement.tick("6");
+  assert.deepEqual(replacement.info(), primary.info());
+
+  await replacement.tick("4");
+  assert.equal(replacement.info().runs, 11);
+});
