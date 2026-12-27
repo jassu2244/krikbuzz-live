@@ -4,7 +4,20 @@
 
 Follow a simulated India–Australia T20 at Wankhede. Pick the runs in the next over, chat, replay a spike on the over chart or ask who's ahead. The match ID is always `demo`.
 
-[![Match tests](https://github.com/jassu2244/krikbuzz-live/actions/workflows/test.yml/badge.svg)](https://github.com/jassu2244/krikbuzz-live/actions/workflows/test.yml) · [Architecture](ARCHITECTURE.md) · [Build plan](implementation.md) · [Design](design.md) · [Walkthrough](WALKTHROUGH.md)
+[![Match tests](https://github.com/jassu2244/krikbuzz-live/actions/workflows/test.yml/badge.svg)](https://github.com/jassu2244/krikbuzz-live/actions/workflows/test.yml) · [Architecture](ARCHITECTURE.md)
+
+## Repository map
+
+| Path | Responsibility |
+| --- | --- |
+| [server/index.js](server/index.js) | Service startup, simulator, storage and post-commit publication |
+| [server/domain](server/domain) | Cricket rules and prediction scoring |
+| [server/http](server/http) | Authentication, route handlers and input validation |
+| [server/realtime](server/realtime) | WebSocket replay, fan-out and Redis relay |
+| [server/services](server/services) | AI and browser push integrations |
+| [public](public) | Browser modules, styles, original artwork and offline service worker |
+| [test](test) | Rules, integration, contract and browser tests |
+| [scripts](scripts) | Live checks, delivery measurements and monitoring |
 
 ## Run locally
 
@@ -59,8 +72,8 @@ Set the public HTTPS origin as the GitHub Actions repository variable `LIVE_URL`
 | npm test | Game rules, auth, role enforcement, replay, duplicate races, scoring, restart, rolling deployment, chat, model and push boundaries, dual hubs and 50 local clients |
 | npm run ui | Chrome at 1366, 390 and 320 pixels. Includes offline reload, rejoin, signup, chat, prediction, chart and Ask |
 | npm run load | 50 WebSockets for five fresh deliveries against LIVE_URL or localhost:3000. Compares event time to receipt and first to last arrival. Use synchronized clocks. |
-| node test/live.js | Read-only replay, live score, Ask, offline reload and reconnect using a fresh Chrome context against LIVE_URL or localhost:3000 |
-| node monitor.js | Health and simulator progress for the LIVE_URL environment variable |
+| node scripts/verify-live.js | Read-only replay, live score, Ask, offline reload and reconnect using a fresh Chrome context against LIVE_URL or localhost:3000 |
+| node scripts/monitor.js | Health and simulator progress for the LIVE_URL environment variable |
 
 Use a **fresh empty test database** for TEST_DATABASE_URL. TEST_REDIS_URL enables real Redis in the relay test. The GitHub workflow runs SQLite first, then PostgreSQL and Redis, then Chromium with BROWSER_CHANNEL=chromium. For machines without Chrome run `npx playwright install chromium` and set that variable. Production data is never needed for these tests.
 
@@ -83,5 +96,4 @@ Voice requires browser support and microphone consent. Push requires a supported
 
 Codex assisted with the initial design, implementation, original SVG illustration, game logic, integrations, automated tests, troubleshooting and documentation. The design exploration attempted Pinterest searches but no usable Pinterest reference was available. No third-party pin was copied. Fonts are DM Sans and Barlow Condensed from Fontsource and icons are Lucide.
 
-Runtime AI is in [ai.js](ai.js). The model composes a line from permitted fragments, selects a computed fact for Ask, ranks summary facts and returns allow/block for chat. Responses are validated against a fixed vocabulary. A 3.5-second timeout and per-task cooldown limit provider failures. With a configured provider, indeterminate moderation returns 503. Automated provider tests use controlled responses and include invented statistics.
-
+Runtime AI is in [server/services/ai.js](server/services/ai.js). The model composes a line from permitted fragments, selects a computed fact for Ask, ranks summary facts and returns allow/block for chat. Responses are validated against a fixed vocabulary. A 3.5-second timeout and per-task cooldown limit provider failures. With a configured provider, a provider outage allows a restricted cricket vocabulary through the local filter and returns 503 for uncertain messages. Automated provider tests use controlled responses and include invented statistics.

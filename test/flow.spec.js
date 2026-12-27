@@ -69,7 +69,7 @@ for (const width of [1366, 390, 320]) {
     expect(errors).toEqual([]);
   });
 }
-import { start } from "../server.js";
+import { start } from "../server/index.js";
 let live;
 test.beforeAll(async () => {
   live = await start({

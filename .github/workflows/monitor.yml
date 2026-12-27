@@ -16,6 +16,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: node monitor.js
+      - run: node scripts/monitor.js
         env:
           LIVE_URL: ${{ vars.LIVE_URL || 'https://krikbuzz-live-ui6a.onrender.com' }}

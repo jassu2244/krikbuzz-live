@@ -22,9 +22,9 @@ flowchart LR
 
 The app serves a single logical match named demo. A game is one pair of innings in this continuous stream. The sequence never resets. Each game starts with India batting. After 120 legal balls or ten wickets, Australia chase one above India's total. A successful chase ends immediately. The next game starts on the next tick.
 
-[game.js](game.js) implements a deterministic reducer. Its inputs are previous state, delivery outcome and timestamp. Singles and triples change ends. A sixth legal ball changes ends again. Wides and no-balls add one extra without consuming a ball. The display uses completed overs plus legal remainder. Run rate is six times runs divided by legal balls, zero before the first legal ball. The simulation simplifies cricket to bowled wickets, one-run extras and a fixed five-bowler rotation. It omits free hits, byes, leg byes, run-outs, rain and super overs.
+[server/domain/game.js](server/domain/game.js) implements a deterministic reducer. Its inputs are previous state, delivery outcome and timestamp. Singles and triples change ends. A sixth legal ball changes ends again. Wides and no-balls add one extra without consuming a ball. The display uses completed overs plus legal remainder. Run rate is six times runs divided by legal balls, zero before the first legal ball. The simulation simplifies cricket to bowled wickets, one-run extras and a fixed five-bowler rotation. It omits free hits, byes, leg byes, run-outs, rain and super overs.
 
-[db.js](db.js) uses a single connection and a promise queue. No request can interleave a prediction with a delivery transaction. An over-ending delivery and point awards commit together. A primary-key collision during an overlapping deploy causes the replacement to adopt stored events. This handles brief overlap. It is not a general multi-writer election protocol.
+[server/database.js](server/database.js) uses a single connection and a promise queue. No request can interleave a prediction with a delivery transaction. An over-ending delivery and point awards commit together. A primary-key collision during an overlapping deploy causes the replacement to adopt stored events. This handles brief overlap. It is not a general multi-writer election protocol.
 
 ## Data model
 
@@ -51,7 +51,7 @@ Batter and bowler are derived from fixed rosters and previous outcomes. Changing
 4. A live delivery is a top-level ball message followed by a state message. Commentary revisions use the original seq. Leaderboards, chat and summaries have separate types. The client refreshes recent chat and standings on reconnect.
 5. Ping/pong detects dead connections. Replay pauses for backpressure. A slow consumer over the buffer ceiling is disconnected and can replay.
 
-The optional [relay](relay.js) subscribes before collecting history and filters by sequence. Redis pub/sub is transient. Subscriber loss closes the relay's sockets so clients replay. A gap on a later delivery also forces a reconnect. The relay fetches a complete missed interval over HTTP, which is expensive for very old cursors. Route normal first visits through snapshot.
+The optional [relay](server/realtime/relay.js) subscribes before collecting history and filters by sequence. Redis pub/sub is transient. Subscriber loss closes the relay's sockets so clients replay. A gap on a later delivery also forces a reconnect. The relay fetches a complete missed interval over HTTP, which is expensive for very old cursors. Route normal first visits through snapshot.
 
 ## Contract
 

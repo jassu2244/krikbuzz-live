@@ -6,8 +6,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import WebSocket from "ws";
-import { start } from "../server.js";
-import { measure } from "./load.js";
+import { start } from "../server/index.js";
+import { measure } from "../scripts/load.js";
 const root = "/api/matches/demo";
 function client(live) {
   const origin = "http://127.0.0.1:" + live.server.address().port;

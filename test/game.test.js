@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initial, play, points, market } from "../game.js";
-import { ask, blocked, refusal, summary, commentary } from "../ai.js";
+import { initial, play, points, market } from "../server/domain/game.js";
+import {
+  ask,
+  blocked,
+  refusal,
+  summary,
+  commentary,
+} from "../server/services/ai.js";
 function simulate(outcomes) {
   let state = initial(),
     balls = [];

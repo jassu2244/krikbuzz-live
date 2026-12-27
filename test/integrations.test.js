@@ -2,10 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { connect } from "../db.js";
-import { notifications, validSubscription } from "../push.js";
-import { modelFrom, commentary, ask, blocked, refusal } from "../ai.js";
-import { initial, play } from "../game.js";
+import { connect } from "../server/database.js";
+import { notifications, validSubscription } from "../server/services/push.js";
+import {
+  modelFrom,
+  commentary,
+  ask,
+  blocked,
+  refusal,
+} from "../server/services/ai.js";
+import { initial, play } from "../server/domain/game.js";
 test("A provider can compose commentary but cannot inject arbitrary answer text", async (t) => {
   let requests = 0;
   const mock = createServer(async (req, res) => {

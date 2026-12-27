@@ -4,8 +4,8 @@ import { once } from "node:events";
 import WebSocket from "ws";
 import Redis from "ioredis";
 import Mock from "ioredis-mock";
-import { start } from "../server.js";
-import { relay } from "../relay.js";
+import { start } from "../server/index.js";
+import { relay } from "../server/realtime/relay.js";
 test(
   "Two hubs share one authoritative sequence over pub/sub",
   { timeout: 8000 },

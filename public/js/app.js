@@ -1,15 +1,6 @@
-const $ = (id) => document.getElementById(id);
-const all = (s) => [...document.querySelectorAll(s)];
-const esc = (value) =>
-  String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
-const html = (id, v) => {
-  if ($(id).innerHTML !== v) $(id).innerHTML = v;
-};
-const say = (id, v) => ($(id).textContent = v);
-const visible = (id, v) => ($(id).hidden = !v);
+import { setupAsk } from "./ask.js";
+import { $, all, esc, html, say, visible, badge, empty } from "./dom.js";
+import { setupScorecard } from "./scorecard.js";
 const base = "/api/matches/demo";
 let session = JSON.parse(localStorage.getItem("session") || "null");
 let snapshot = JSON.parse(localStorage.getItem("snapshot") || "null");
@@ -40,24 +31,7 @@ async function api(path, body) {
   if (!response.ok) throw Error(data.error || "Unable to connect. Try again.");
   return data;
 }
-function badge(b) {
-  const v = b?.outcome;
-  const style =
-    { 4: "four", 6: "six", W: "wicket", Wd: "extra", Nb: "extra" }[v] ||
-    (!v ? "blank" : "");
-  return '<span class="ball ' + style + '">' + (v ?? "") + "</span>";
-}
-function empty(icon, title, body) {
-  return (
-    '<div class="empty"><img src="/icons/' +
-    icon +
-    '.svg" alt=""><b>' +
-    title +
-    "</b>" +
-    body +
-    "</div>"
-  );
-}
+const renderCard = setupScorecard(() => snapshot);
 function renderScore() {
   const { match: s, balls } = snapshot;
   say(
@@ -180,171 +154,6 @@ function renderFeed() {
         "Try another filter or follow the next delivery.",
       ),
   );
-}
-let pinned = null,
-  inningsKey = "";
-$("latest").onclick = () => {
-  pinned = null;
-  renderTempo();
-};
-function renderTempo() {
-  const { match: s, balls } = snapshot;
-  const key = s.round + "-" + s.innings;
-  if (key !== inningsKey) {
-    pinned = null;
-    inningsKey = key;
-  }
-  const overs = [];
-  for (const b of balls) {
-    if (b.innings !== s.innings) continue;
-    const row = (overs[b.over - 1] ??= { runs: 0, wickets: 0, balls: [] });
-    row.runs += b.runs;
-    row.wickets += Number(b.wicket);
-    row.balls.push(b);
-  }
-  if (!overs.length) return;
-  const selectedOver = pinned ?? overs.length;
-  const max = Math.max(12, ...overs.map((o) => o.runs));
-  say("team", s.team + " · Runs per over");
-  const container = $("bars");
-  for (let i = 0; i < 20; i++) {
-    const row = overs[i];
-    let button = container.children[i];
-    if (!button) {
-      button = document.createElement("button");
-      button.onclick = () => {
-        pinned = i + 1;
-        renderTempo();
-      };
-      container.append(button);
-    }
-    button.disabled = !row;
-    const height = row ? Math.max(3, Math.round((56 * row.runs) / max)) : 1;
-    const label =
-      "Over " +
-      (i + 1) +
-      (row ? " · " + row.runs + " runs · " + row.wickets + " wickets" : "");
-    button.title = label;
-    button.setAttribute("aria-label", label);
-    button.setAttribute("aria-pressed", i + 1 === selectedOver);
-    button.innerHTML =
-      '<svg viewBox="0 0 12 70" aria-hidden="true"><rect x="1" y="' +
-      (70 - height) +
-      '" width="10" height="' +
-      height +
-      '" rx="2"/>' +
-      (row?.wickets
-        ? '<circle cx="6" cy="' + (63 - height) + '" r="3.4" fill="#ce3244"/>'
-        : "") +
-      "</svg>" +
-      (i + 1);
-  }
-  const row = overs[selectedOver - 1];
-  say(
-    "overInfo",
-    "Over " +
-      selectedOver +
-      " · " +
-      row.runs +
-      " runs · " +
-      row.wickets +
-      " wkts",
-  );
-  $("latest").disabled = !pinned;
-  html("replay", row.balls.map(badge).join(""));
-}
-function renderCard() {
-  renderTempo();
-  const { match: s, balls } = snapshot;
-  let out = "";
-  for (const innings of s.innings === 1 ? [1] : [2, 1]) {
-    const events = balls.filter((b) => b.innings === innings),
-      score = events.at(-1)?.score;
-    if (!score) continue;
-    const players = new Map(),
-      bowlers = new Map();
-    let extras = 0;
-    for (const b of events) {
-      const p = players.get(b.batter) || {
-        runs: 0,
-        balls: 0,
-        fours: 0,
-        sixes: 0,
-      };
-      const bowler = bowlers.get(b.bowler) || { balls: 0, runs: 0, wickets: 0 };
-      bowler.runs += b.runs;
-      if (b.legal) {
-        p.runs += b.runs;
-        p.balls++;
-        bowler.balls++;
-      } else extras++;
-      if (b.wicket) {
-        p.out = b.bowler;
-        bowler.wickets++;
-      }
-      if (b.runs === 4) p.fours++;
-      if (b.runs === 6) p.sixes++;
-      players.set(b.batter, p);
-      bowlers.set(b.bowler, bowler);
-    }
-    out +=
-      "<h2>" +
-      (innings === 1 ? "India" : "Australia") +
-      " · " +
-      score.runs +
-      "/" +
-      score.wickets +
-      " (" +
-      score.overs +
-      ")</h2><table><tr><th>Batting</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>";
-    for (const [name, p] of players)
-      out +=
-        "<tr><td>" +
-        name +
-        "<small>" +
-        (p.out ? "b " + p.out : "not out") +
-        "</small></td><td><b>" +
-        p.runs +
-        "</b></td><td>" +
-        p.balls +
-        "</td><td>" +
-        p.fours +
-        "</td><td>" +
-        p.sixes +
-        "</td><td>" +
-        (p.balls ? ((100 * p.runs) / p.balls).toFixed(1) : "–") +
-        "</td></tr>";
-    out +=
-      "<tr><td>Extras</td><td>" +
-      extras +
-      '</td><td colspan="4"></td></tr></table><table><tr><th>Bowling</th><th>O</th><th>R</th><th>W</th><th>Econ</th></tr>';
-    for (const [name, p] of bowlers)
-      out +=
-        "<tr><td>" +
-        name +
-        "</td><td>" +
-        Math.floor(p.balls / 6) +
-        "." +
-        (p.balls % 6) +
-        "</td><td>" +
-        p.runs +
-        "</td><td>" +
-        p.wickets +
-        "</td><td>" +
-        (p.balls ? ((6 * p.runs) / p.balls).toFixed(2) : "–") +
-        "</td></tr>";
-    out += "</table>";
-  }
-  if (s.recap)
-    out +=
-      "<article><b>Last innings · Match " +
-      s.recap.round +
-      " · " +
-      (s.recap.innings === 1 ? "India" : "Australia") +
-      "</b>" +
-      s.recap.highlights.map((h) => "<p>" + esc(h) + "</p>").join("") +
-      "</article>";
-  html("tables", out);
 }
 function renderPick() {
   const next = snapshot?.match.nextOver;
@@ -613,92 +422,15 @@ $("composer").onsubmit = async (e) => {
     say("chatError", err.message);
   }
 };
-const question = $("question").querySelector("input");
-const thread = $("answer");
-function scrollThread() {
-  thread.scrollTop = thread.scrollHeight;
-}
-function bubble(type, text, source = "") {
-  const message = document.createElement("div");
-  message.className = type;
-  const author = document.createElement("small");
-  author.textContent = type === "mine" ? "You" : "Krikbuzz";
-  const content = document.createElement("p");
-  content.textContent = text;
-  message.append(author, content);
-  if (source) {
-    const stamp = document.createElement("small");
-    stamp.textContent = source;
-    message.append(stamp);
-  }
-  return message;
-}
-function clearThread() {
-  thread.replaceChildren();
-  visible("clearThread", false);
-  $("questions").classList.remove("compactChips");
-  say("speechStatus", "");
-}
-$("clearThread").onclick = () => {
-  clearThread();
-  question.focus();
-};
-$("askOpen").onclick = () => {
-  $("ask").showModal();
-  question.focus();
-  scrollThread();
-};
-for (const btn of all("#questions button"))
-  btn.onclick = () => {
-    question.value = btn.textContent;
-    $("question").requestSubmit();
-  };
-$("question").onsubmit = async (e) => {
-  e.preventDefault();
-  const text = question.value.trim();
-  if (!text) return;
-  const round = snapshot?.match.round;
-  const pending = bubble("reply pending", "Reading the scorecard…");
-  thread.append(bubble("mine", text), pending);
-  question.value = "";
-  question.focus();
-  say("speechStatus", "");
-  visible("clearThread", true);
-  $("questions").classList.add("compactChips");
-  scrollThread();
-  try {
-    const data = await api("ask", { question: text });
-    pending.replaceWith(
-      bubble(
-        "reply",
-        data.answer,
-        "Match " + (data.round ?? round) + " · Through ball #" + data.seq,
-      ),
-    );
-  } catch (error) {
-    pending.replaceWith(
-      bubble(
-        "reply failed",
-        "Couldn’t reach the match. Check your connection and try again.",
-      ),
-    );
-  }
-  scrollThread();
-};
-const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-visible("voice", !!Speech);
-$("voice").onclick = () => {
-  const mic = new Speech();
-  mic.lang = "en-IN";
-  mic.onresult = (e) => {
-    question.value = e.results[0][0].transcript;
-    $("question").requestSubmit();
-  };
-  mic.onerror = () =>
-    say("speechStatus", "Voice unavailable. Type your question instead.");
-  say("speechStatus", "Listening…");
-  mic.start();
-};
+
+const clearThread = setupAsk({
+  $,
+  all,
+  say,
+  visible,
+  api,
+  currentRound: () => snapshot?.match.round,
+});
 function connection(ok, message = "") {
   online = ok;
   say("status", ok ? "LIVE" : navigator.onLine ? "Syncing" : "Offline");

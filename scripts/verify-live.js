@@ -73,6 +73,17 @@ try {
     first,
     { timeout: 15000 },
   );
+  await page.locator("#askOpen").click();
+  await page.locator("#questions button").first().click();
+  await page.locator("#answer .reply:not(.pending)").first().waitFor();
+  assert.match(await page.locator("#answer").innerText(), /Match leader/);
+  await page.getByLabel("Your question").fill("Write hello world code");
+  await page.getByLabel("Your question").press("Enter");
+  await page.locator("#answer .reply:not(.pending)").nth(1).waitFor();
+  assert.equal(await page.locator("#answer .mine").count(), 2);
+  assert.equal(await page.getByLabel("Your question").inputValue(), "");
+  assert.match(await page.locator("#answer").innerText(), /can’t answer/);
+  await page.keyboard.press("Escape");
   await page.locator('[data-tab="card"]').click();
   await page.locator("#tables table").first().waitFor({ state: "visible" });
   await page.screenshot({ path: "test-results/release.png" });

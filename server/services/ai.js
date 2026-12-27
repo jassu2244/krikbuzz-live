@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { teams } from "./game.js";
+import { teams } from "../domain/game.js";
 // Treat the model as a selector. Never display free-form model text.
 export function modelFrom(env) {
   const key = env.GROQ_API_KEY || env.LLM_API_KEY;

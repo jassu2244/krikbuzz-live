@@ -1,10 +1,10 @@
-const cacheName = "krikbuzz-2";
+const cacheName = "krikbuzz-3";
 self.addEventListener("push", (event) => {
   const { title, body } = event.data.json();
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon: "/icon.svg",
+      icon: "/assets/icon.svg",
       tag: "krikbuzz-wicket",
     }),
   );
@@ -15,12 +15,15 @@ self.addEventListener("notificationclick", (event) => {
 });
 const assets = [
   "/",
-  "/app.js",
-  "/style.css",
+  "/js/app.js",
+  "/js/ask.js",
+  "/js/scorecard.js",
+  "/js/dom.js",
+  "/css/style.css",
   "/body.woff2",
   "/score.woff2",
-  "/icon.svg",
-  "/ground.svg",
+  "/assets/icon.svg",
+  "/assets/ground.svg",
   "/manifest.webmanifest",
   ...[
     "sparkles",

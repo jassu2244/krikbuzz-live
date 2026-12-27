@@ -7,10 +7,10 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "start": "node --experimental-sqlite --env-file-if-exists=.env server.js",
+    "start": "node --experimental-sqlite --env-file-if-exists=.env server/index.js",
     "test": "node --experimental-sqlite --test test/*.test.js",
-    "load": "node test/load.js",
-    "relay": "node --env-file-if-exists=.env relay.js",
+    "load": "node scripts/load.js",
+    "relay": "node --env-file-if-exists=.env server/realtime/relay.js",
     "ui": "node --experimental-sqlite node_modules/@playwright/test/cli.js test"
   },
   "dependencies": {

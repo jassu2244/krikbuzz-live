@@ -168,7 +168,7 @@ nav button[aria-pressed="true"] img {
   background: #101d40;
 }
 .field {
-  background: url(/ground.svg) center right/cover;
+  background: url(/assets/ground.svg) center right/cover;
   padding: 25px 34px;
   height: 275px;
 }
